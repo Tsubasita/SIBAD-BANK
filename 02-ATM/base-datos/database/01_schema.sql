@@ -1,0 +1,15 @@
+CREATE EXTENSION IF NOT EXISTS postgres_fdw;
+BEGIN;
+CREATE SCHEMA atm;
+CREATE TABLE atm.cajeros(cajero_id varchar(20) PRIMARY KEY,ubicacion varchar(150) NOT NULL,estado varchar(20) NOT NULL DEFAULT 'OPERATIVO' CHECK(estado IN ('OPERATIVO','MANTENIMIENTO','FUERA_SERVICIO')),fecha_registro timestamptz NOT NULL DEFAULT now());
+CREATE TABLE atm.denominaciones(valor numeric(8,2) PRIMARY KEY CHECK(valor IN (10,20,50,100)));
+CREATE TABLE atm.inventario_efectivo(cajero_id varchar(20) REFERENCES atm.cajeros,denominacion numeric(8,2) REFERENCES atm.denominaciones,cantidad int NOT NULL DEFAULT 0 CHECK(cantidad>=0),PRIMARY KEY(cajero_id,denominacion));
+CREATE TABLE atm.transacciones(operacion_id uuid PRIMARY KEY,cajero_id varchar(20) NOT NULL REFERENCES atm.cajeros,numero_cuenta varchar(20) NOT NULL,tipo varchar(20) NOT NULL CHECK(tipo IN ('RETIRO','CONSULTA')),monto numeric(16,2) NOT NULL DEFAULT 0,estado varchar(20) NOT NULL DEFAULT 'PENDIENTE' CHECK(estado IN ('PENDIENTE','PREPARADA','APROBADA','RECHAZADA','REVERTIDA')),fecha timestamptz NOT NULL DEFAULT now(),mensaje text,CHECK((tipo='RETIRO' AND monto>0) OR (tipo='CONSULTA' AND monto=0)));
+CREATE TABLE atm.detalle_retiro(operacion_id uuid REFERENCES atm.transacciones,denominacion numeric(8,2) REFERENCES atm.denominaciones,cantidad int NOT NULL CHECK(cantidad>0),PRIMARY KEY(operacion_id,denominacion));
+CREATE TABLE atm.conciliaciones(conciliacion_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,cajero_id varchar(20) NOT NULL REFERENCES atm.cajeros,fecha timestamptz NOT NULL DEFAULT now(),total_atm numeric(16,2) NOT NULL DEFAULT 0,total_core numeric(16,2) NOT NULL DEFAULT 0,diferencia numeric(16,2) GENERATED ALWAYS AS (total_atm-total_core) STORED);
+CREATE TABLE atm.eventos(evento_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,cajero_id varchar(20) REFERENCES atm.cajeros,tipo varchar(50) NOT NULL,descripcion text,fecha timestamptz NOT NULL DEFAULT now());
+CREATE INDEX ON atm.transacciones(fecha);
+CREATE INDEX ON atm.transacciones(numero_cuenta);
+CREATE INDEX ON atm.transacciones(estado);
+CREATE VIEW atm.v_efectivo_disponible AS SELECT c.cajero_id,c.ubicacion,c.estado,coalesce(sum(i.denominacion*i.cantidad),0) efectivo_disponible FROM atm.cajeros c LEFT JOIN atm.inventario_efectivo i USING(cajero_id) GROUP BY c.cajero_id,c.ubicacion,c.estado;
+COMMIT;

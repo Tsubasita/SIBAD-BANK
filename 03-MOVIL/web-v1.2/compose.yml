@@ -1,0 +1,19 @@
+name: sibad_movil_web
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    environment:
+      DB_HOST: banco_app_movil
+      DB_NAME: sibad_movil
+      DB_USER: sibad_movil_app
+      DB_PASSWORD: ${APP_DB_PASSWORD:?missing}
+      WEB_PASSWORD: ${WEB_PASSWORD:?missing}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8083}:8000"
+    networks: [existing]
+networks:
+  existing:
+    external: true
+    name: sibad_movil_local_sibad_network
+

@@ -1,0 +1,2 @@
+Instalar después de la versión anterior en carpeta hermana. Docker Desktop iniciado. powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\actualizar.ps1
+Panel http://127.0.0.1:8083 (o WEB_PORT), operador y WEB_PASSWORD de .env. /docs. V1.2 conserva credenciales V1.1. No contiene saldos ni PIN, no autoriza transferencias. Solicitudes locales no se ejecutan automáticamente al integrar. No borrar volúmenes.

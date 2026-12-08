@@ -1,0 +1,19 @@
+name: sibad_core_web
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    environment:
+      DB_HOST: banco_core_central
+      DB_NAME: sibad_core
+      DB_USER: sibad_core_app
+      DB_PASSWORD: ${APP_DB_PASSWORD:?missing}
+      WEB_PASSWORD: ${WEB_PASSWORD:?missing}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8081}:8000"
+    networks: [existing]
+networks:
+  existing:
+    external: true
+    name: sibad_core_local_sibad_network
+

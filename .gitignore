@@ -1,0 +1,25 @@
+# Secretos y datos locales
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.crt
+*.pfx
+*.p12
+*token*.txt
+api.env
+rollback.json
+compose.sibad-final.json
+*.dump
+*.backup
+*.bak
+*.sqlite*
+backups/
+cert/
+certs/
+tls/
+__pycache__/
+*.pyc
+.venv/
+.vscode/

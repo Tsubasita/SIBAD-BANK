@@ -1,0 +1,7 @@
+# SIBAD ATM 1.1 — actualización local
+ Extraer en una carpeta nueva. No sustituir el proyecto PostgreSQL anterior. Iniciar Docker Desktop y el contenedor original `banco_red_atm`. Abrir PowerShell en esta carpeta y ejecutar `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\actualizar.ps1`.
+ El instalador crea un usuario de aplicación con permisos limitados, conserva los datos y usa la red Docker ya existente. No publica PostgreSQL ni la interfaz hacia otras laptops. Usuario web: operador; contraseña WEB_PASSWORD en el nuevo .env (no compartir). Puerto por defecto 8082; consultar WEB_PORT si está ocupado. Swagger en /docs. pgAdmin conserva sus credenciales anteriores.
+ Para detener solo la aplicación: `docker compose -f compose.yml down`. No utilizar down -v sobre la base original.
+ Si falla: `docker compose -f compose.yml logs --tail=80`. Si falta la red, comprobar el proyecto original `sibad_atm_local` y arrancarlo desde su propia carpeta. No borrar volúmenes.
+ Pruebas: acceder al panel, verificar registros contra pgAdmin; cambiar estado de ATM-001 a mantenimiento y regresar a operativo; comprobar eventos e inventario en pgAdmin. Retiros y saldo remoto permanecen deshabilitados.
+ Alcance académico local, no producción. No incluye FDW, TLS, 2PC, conciliación real, transferencia ni banca móvil. No se probó Docker/PostgreSQL en el entorno de creación; verificar en Windows. Las credenciales web Basic solo se usan en localhost sin TLS.

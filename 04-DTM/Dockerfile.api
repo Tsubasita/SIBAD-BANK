@@ -1,0 +1,6 @@
+FROM python:3.12-slim
+WORKDIR /app
+RUN pip install --no-cache-dir 'psycopg[binary]==3.2.9' 'fastapi==0.115.12' 'uvicorn==0.34.2' && useradd --create-home dtm
+COPY dtm.py api.py ./
+USER dtm
+CMD ["uvicorn","api:app","--host","0.0.0.0","--port","8090","--ssl-certfile","/cert/server.crt","--ssl-keyfile","/cert/server.key","--no-access-log"]

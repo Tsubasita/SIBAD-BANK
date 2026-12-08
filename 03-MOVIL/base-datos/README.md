@@ -1,0 +1,2 @@
+Instalar con Docker Desktop iniciado: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\instalar.ps1
+pgAdmin: 127.0.0.1, DB_PORT y DB_PASSWORD en .env, sibad_admin, sibad_movil. Datos ficticios. Fragmento A provisional, sin saldos ni PIN. No sincroniza CORE. No borrar volumen.

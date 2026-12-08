@@ -1,0 +1,161 @@
+name: sibad_lab15
+services:
+  core:
+    environment:
+      POSTGRES_DB: lab
+      POSTGRES_USER: lab_admin
+      POSTGRES_PASSWORD: ${LAB_PASSWORD:?missing}
+    command:
+    - postgres
+    - -c
+    - max_prepared_transactions=100
+    - -c
+    - wal_level=logical
+    - -c
+    - ssl=on
+    - -c
+    - ssl_cert_file=/cert/server.crt
+    - -c
+    - ssl_key_file=/cert/server.key
+    - -c
+    - hba_file=/etc/sibad_hba.conf
+    volumes:
+    - core_data:/var/lib/postgresql/data
+    - ./core.sql:/docker-entrypoint-initdb.d/01.sql:ro
+    - core_cert:/cert:ro
+    - ca:/ca:ro
+    - ./pg_hba.conf:/etc/sibad_hba.conf:ro
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U lab_admin -d lab
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    build:
+      context: .
+      dockerfile: Dockerfile.pg
+    depends_on:
+      certgen:
+        condition: service_completed_successfully
+  atm:
+    environment:
+      POSTGRES_DB: lab
+      POSTGRES_USER: lab_admin
+      POSTGRES_PASSWORD: ${LAB_PASSWORD:?missing}
+    command:
+    - postgres
+    - -c
+    - max_prepared_transactions=100
+    - -c
+    - wal_level=logical
+    - -c
+    - ssl=on
+    - -c
+    - ssl_cert_file=/cert/server.crt
+    - -c
+    - ssl_key_file=/cert/server.key
+    - -c
+    - hba_file=/etc/sibad_hba.conf
+    volumes:
+    - atm_data:/var/lib/postgresql/data
+    - ./atm.sql:/docker-entrypoint-initdb.d/01.sql:ro
+    - atm_cert:/cert:ro
+    - ca:/ca:ro
+    - ./pg_hba.conf:/etc/sibad_hba.conf:ro
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U lab_admin -d lab
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    build:
+      context: .
+      dockerfile: Dockerfile.pg
+    depends_on:
+      certgen:
+        condition: service_completed_successfully
+  movil:
+    environment:
+      POSTGRES_DB: lab
+      POSTGRES_USER: lab_admin
+      POSTGRES_PASSWORD: ${LAB_PASSWORD:?missing}
+    command:
+    - postgres
+    - -c
+    - max_prepared_transactions=100
+    - -c
+    - wal_level=logical
+    - -c
+    - ssl=on
+    - -c
+    - ssl_cert_file=/cert/server.crt
+    - -c
+    - ssl_key_file=/cert/server.key
+    - -c
+    - hba_file=/etc/sibad_hba.conf
+    volumes:
+    - movil_data:/var/lib/postgresql/data
+    - ./movil.sql:/docker-entrypoint-initdb.d/01.sql:ro
+    - movil_cert:/cert:ro
+    - ca:/ca:ro
+    - ./pg_hba.conf:/etc/sibad_hba.conf:ro
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U lab_admin -d lab
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    build:
+      context: .
+      dockerfile: Dockerfile.pg
+    depends_on:
+      certgen:
+        condition: service_completed_successfully
+  certgen:
+    build:
+      context: .
+      dockerfile: Dockerfile.pg
+    entrypoint:
+    - /usr/local/bin/certgen
+    volumes:
+    - core_cert:/core
+    - atm_cert:/atm
+    - movil_cert:/movil
+    - ca:/ca
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      LAB_PASSWORD: ${LAB_PASSWORD:?missing}
+      DTM_PASSWORD: ${DTM_PASSWORD:?missing}
+      WEB_PASSWORD: ${WEB_PASSWORD:?missing}
+      FDW_PASSWORD: ${FDW_PASSWORD:?missing}
+      REPL_PASSWORD: ${REPL_PASSWORD:?missing}
+    volumes:
+    - ca:/ca:ro
+    - state:/state
+    ports:
+    - 127.0.0.1:8095:8095
+    depends_on:
+      core:
+        condition: service_healthy
+      atm:
+        condition: service_healthy
+      movil:
+        condition: service_healthy
+volumes:
+  core_data: null
+  atm_data: null
+  movil_data: null
+  core_cert: null
+  atm_cert: null
+  movil_cert: null
+  ca: null
+  state: null

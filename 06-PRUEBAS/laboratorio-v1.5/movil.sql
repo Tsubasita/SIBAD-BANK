@@ -1,0 +1,10 @@
+CREATE TABLE cuentas_a(numero_cuenta text PRIMARY KEY,cedula text NOT NULL,tipo_cuenta text NOT NULL);
+INSERT INTO cuentas_a VALUES ('1000000001','TEST-001','AHORROS'),('1000000002','TEST-002','AHORROS'),('1000000003','TEST-003','CORRIENTE'),('1000000004','TEST-004','AHORROS');
+CREATE ROLE fdw_lector LOGIN;
+GRANT CONNECT ON DATABASE lab TO fdw_lector;
+GRANT USAGE ON SCHEMA public TO fdw_lector;
+GRANT SELECT ON cuentas_a TO fdw_lector;
+CREATE TABLE cartera_lab(id integer PRIMARY KEY, monto numeric(16,2) NOT NULL CHECK(monto>=0));
+INSERT INTO cartera_lab VALUES(1,1000);
+CREATE TABLE diario_lab(op uuid PRIMARY KEY, delta numeric(16,2) NOT NULL);
+CREATE TABLE catalogo_replicado(numero_cuenta text PRIMARY KEY, tipo_cuenta text NOT NULL);

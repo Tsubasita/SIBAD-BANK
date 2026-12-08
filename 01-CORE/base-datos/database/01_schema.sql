@@ -1,0 +1,17 @@
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS postgres_fdw;
+BEGIN;
+CREATE SCHEMA core;
+CREATE TABLE core.clientes (cliente_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, cedula varchar(20) UNIQUE NOT NULL, nombres varchar(100) NOT NULL, apellidos varchar(100) NOT NULL, correo varchar(150), telefono varchar(20), estado varchar(15) NOT NULL DEFAULT 'ACTIVO' CHECK(estado IN ('ACTIVO','INACTIVO')), fecha_registro timestamptz NOT NULL DEFAULT now());
+CREATE TABLE core.tipos_cuenta(tipo_id smallint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,nombre varchar(50) UNIQUE NOT NULL,descripcion varchar(200));
+CREATE TABLE core.cuentas(numero_cuenta varchar(20) PRIMARY KEY,cliente_id bigint NOT NULL REFERENCES core.clientes,tipo_id smallint NOT NULL REFERENCES core.tipos_cuenta,saldo_real numeric(16,2) NOT NULL DEFAULT 0 CHECK(saldo_real>=0),moneda char(3) NOT NULL DEFAULT 'USD',estado varchar(15) NOT NULL DEFAULT 'ACTIVA' CHECK(estado IN ('ACTIVA','BLOQUEADA','CERRADA')),fecha_apertura timestamptz NOT NULL DEFAULT now());
+CREATE TABLE core.credenciales_bancarias(numero_cuenta varchar(20) PRIMARY KEY REFERENCES core.cuentas,pin_hash text NOT NULL,intentos_fallidos int NOT NULL DEFAULT 0 CHECK(intentos_fallidos>=0),bloqueado_hasta timestamptz);
+CREATE TABLE core.movimientos(movimiento_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,operacion_id uuid UNIQUE NOT NULL,numero_cuenta varchar(20) NOT NULL REFERENCES core.cuentas,canal varchar(15) NOT NULL CHECK(canal IN ('CORE','ATM','MOVIL')),tipo varchar(20) NOT NULL CHECK(tipo IN ('DEPOSITO','RETIRO','TRANSFERENCIA')),monto numeric(16,2) NOT NULL CHECK(monto>0),saldo_anterior numeric(16,2) NOT NULL CHECK(saldo_anterior>=0),saldo_posterior numeric(16,2) NOT NULL CHECK(saldo_posterior>=0),fecha timestamptz NOT NULL DEFAULT now());
+CREATE TABLE core.transacciones_distribuidas(operacion_id uuid PRIMARY KEY,tipo varchar(30) NOT NULL,monto numeric(16,2) NOT NULL CHECK(monto>0),estado varchar(20) NOT NULL DEFAULT 'INICIADA' CHECK(estado IN ('INICIADA','PREPARADA','CONFIRMADA','REVERTIDA','PENDIENTE')),decision_global varchar(10) CHECK(decision_global IN ('COMMIT','ROLLBACK')),fecha_inicio timestamptz NOT NULL DEFAULT now(),fecha_fin timestamptz,detalle_error text);
+CREATE TABLE core.auditoria(auditoria_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,usuario varchar(100) NOT NULL,accion varchar(100) NOT NULL,entidad varchar(100),detalle jsonb,fecha timestamptz NOT NULL DEFAULT now());
+CREATE INDEX ON core.cuentas(cliente_id);
+CREATE INDEX ON core.movimientos(numero_cuenta,fecha);
+CREATE INDEX ON core.movimientos(canal,fecha);
+CREATE INDEX ON core.transacciones_distribuidas(estado);
+CREATE VIEW core.v_cuentas AS SELECT c.numero_cuenta,cl.cedula,concat_ws(' ',cl.nombres,cl.apellidos) cliente,t.nombre tipo_cuenta,c.saldo_real,c.moneda,c.estado FROM core.cuentas c JOIN core.clientes cl USING(cliente_id) JOIN core.tipos_cuenta t USING(tipo_id);
+COMMIT;
